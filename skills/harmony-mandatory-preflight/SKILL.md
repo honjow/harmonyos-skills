@@ -8,6 +8,8 @@ license: MIT
 
 在当前任务首次查看源码、构建、运行 DevEco 或操作设备前，读取项目规则，说明选用的技能和原因。新任务或恢复任务先核对当前规则、SDK 和授权范围。同一任务内沿用已核实的约束，在目标、权限或设备状态变化时重查对应条件。
 
+按[鸿蒙开发工作流](references/development-workflow.md)建立基线、实施、验证和交付。实际构建工具链、共享模块接入和旧数据迁移分别在对应阶段核对。
+
 | 任务 | 读取依据 |
 | --- | --- |
 | ArkTS、ArkUI、NDK、SDK、构建或 DevEco | 用外部技能 [harmony-next](https://github.com/linhay/harmony-next.skills) 按需定位 API、版本和 DevEco 手册 |

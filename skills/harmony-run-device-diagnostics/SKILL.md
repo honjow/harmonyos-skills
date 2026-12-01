@@ -1,6 +1,6 @@
 ---
 name: harmony-run-device-diagnostics
-description: Diagnose and validate HarmonyOS devices with checked manifests, UiTest assertions, bounded logs, HiTrace and continuous transition recordings. Use for device replay, UI and rendering evidence, performance sampling, or offline inspection of saved layouts and recordings.
+description: Diagnose and validate HarmonyOS devices with checked manifests, UiTest assertions, bounded logs, HiTrace and continuous transition recordings. Use for device replay, UI and rendering evidence, performance sampling, offline inspection of saved layouts and recordings, or DevEco and HDC host resource diagnostics.
 license: MIT
 ---
 
@@ -16,6 +16,7 @@ license: MIT
 | 保存的布局中有哪些节点、前后属性如何变化 | `scripts/inspect_layout.py`，用法见[离线布局检查](references/evidence-strategy.md#read-a-saved-layout-without-opening-a-screenshot) |
 | 动画是否跳动、闪白、遮挡或接续异常 | [连续录屏与抽帧](references/screen-recording-frame-evidence.md)。仅在选定 macOS 模拟器的系统录屏不可用时看[宿主录屏](references/macos-emulator-window-recording.md) |
 | 核对滑动、横竖屏或 HiTrace 命令 | [已验证命令语义](references/verified-command-semantics.md) |
+| DevEco 或 HDC 的宿主内存持续增长 | [设备会话中的宿主资源排查](references/device-session.md#宿主资源异常) |
 
 ## 执行与读回
 

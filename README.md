@@ -1,12 +1,16 @@
 # HarmonyOS Skills
 
-面向鸿蒙开发和验证的通用 Agent Skills。这里维护项目实践中反复用到的开发前置检查、设备取证和 ArkUI 交互约定。技能格式遵循 [Agent Skills 规范](https://agentskills.io/specification)。
+面向 HarmonyOS 开发、验证与交付的通用 Agent Skills。技能格式遵循 [Agent Skills 规范](https://agentskills.io/specification)。
 
-| 技能 | 什么时候用 |
+## 从开发工作流开始
+
+[鸿蒙开发工作流](skills/harmony-mandatory-preflight/references/development-workflow.md)串起四个阶段。**建立基线 → 实施改动 → 验证结果 → 交付**。从同一真实入口贯穿改前和改后，记录具体版本、适用条件和验证范围。
+
+| 技能 | 在流程中负责什么 |
 | --- | --- |
-| [harmony-mandatory-preflight](skills/harmony-mandatory-preflight/SKILL.md) | 开发、构建或设备操作前核对项目规则、平台文档和授权入口 |
-| [harmony-run-device-diagnostics](skills/harmony-run-device-diagnostics/SKILL.md) | 通过项目清单回放 UI、采集日志与 HiTrace、录制转场，或分析已有布局及录像 |
-| [harmony-ui-development](skills/harmony-ui-development/SKILL.md) | 处理 ArkUI 布局、导航、菜单、对话框、半模态和转场 |
+| [harmony-mandatory-preflight](skills/harmony-mandatory-preflight/SKILL.md) | 维护统一开发流程。核对项目、平台、构建环境，处理跨宿主接入和本地数据迁移。 |
+| [harmony-ui-development](skills/harmony-ui-development/SKILL.md) | 确定 ArkUI 的布局和状态归属，实施导航、浮层和动效，选出需要保留和复测的交互。 |
+| [harmony-run-device-diagnostics](skills/harmony-run-device-diagnostics/SKILL.md) | 沿项目协议回放和取证。选择日志、HiTrace 与连续视频，并处理设备会话及宿主工具异常。 |
 
 ## 安装与更新
 
