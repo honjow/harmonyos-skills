@@ -1,0 +1,4 @@
+interface:
+  display_name: "鸿蒙任务预检"
+  short_description: "在鸿蒙开发、构建或调试前核对平台依据、设备门禁与项目入口"
+  default_prompt: "用 $harmony-mandatory-preflight 核对这项鸿蒙任务需要的资料和执行条件。"

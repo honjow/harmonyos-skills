@@ -1,0 +1,4 @@
+interface:
+  display_name: "鸿蒙设备诊断"
+  short_description: "通过受检清单回放鸿蒙设备操作、采集诊断证据和检查界面转场"
+  default_prompt: "用 $harmony-run-device-diagnostics 复用项目清单，验证这条鸿蒙设备路径及其证据。"

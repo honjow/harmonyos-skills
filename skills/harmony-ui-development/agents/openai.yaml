@@ -1,0 +1,4 @@
+interface:
+  display_name: "鸿蒙界面交互开发"
+  short_description: "实现和核对 ArkUI 布局、导航、菜单、半模态及交互转场"
+  default_prompt: "用 $harmony-ui-development 核对当前 ArkUI 交互、布局归属和验证方式。"
