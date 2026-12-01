@@ -13,7 +13,7 @@ license: MIT
 | 任务 | 读取依据 |
 | --- | --- |
 | ArkTS、ArkUI、NDK、SDK、构建或 DevEco | 用外部技能 [harmony-next](https://github.com/linhay/harmony-next.skills) 按需定位 API、版本和 DevEco 手册 |
-| 导航、菜单、对话框、半模态、转场 | 另读 `harmony-ui-development` |
+| ArkUI 布局、列表滚动、导航、浮层、状态、加载或转场 | 另读 `harmony-ui-development` |
 | 真机、模拟器、HDC、UI 输入、截图、日志、录像、追踪或 ArkWeb/CDP 取证 | 另读 `harmony-run-device-diagnostics`，沿对应流程执行 |
 | AppGallery Connect 的签名、分发、提审 | 参考外部技能 [hmos-connect-api-cli-skill](https://developer.huawei.com/consumer/cn/market/prod-detail/aa8b94546eb1459db3325902d88811cb)。其中构建和设备步骤继续遵守项目的本地入口 |
 

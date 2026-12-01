@@ -9,7 +9,7 @@
 | 技能 | 在流程中负责什么 |
 | --- | --- |
 | [harmony-mandatory-preflight](skills/harmony-mandatory-preflight/SKILL.md) | 维护统一开发流程。核对项目、平台、构建环境，处理跨宿主接入和本地数据迁移。 |
-| [harmony-ui-development](skills/harmony-ui-development/SKILL.md) | 确定 ArkUI 的布局和状态归属，实施导航、浮层和动效，选出需要保留和复测的交互。 |
+| [harmony-ui-development](skills/harmony-ui-development/SKILL.md) | 处理窗口适配、列表与手势、导航与浮层、状态、加载及转场性能。由实际问题进入各专题。 |
 | [harmony-run-device-diagnostics](skills/harmony-run-device-diagnostics/SKILL.md) | 沿项目协议回放和取证。选择日志、HiTrace 与连续视频，并处理设备会话及宿主工具异常。 |
 
 ## 安装与更新
