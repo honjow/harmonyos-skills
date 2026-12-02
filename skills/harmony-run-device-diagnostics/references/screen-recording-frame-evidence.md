@@ -146,6 +146,12 @@ device identity and the same `stateSequence` checkpoint. A shared HDC target/IP 
 different fold state, orientation, or effective dimensions downgrades the material to a qualitative clue;
 do not infer offsets by rescaling it.
 
+## Show motion to the user
+
+- 向用户展示转场、滚动或其他动态效果时，优先把已有的连续录屏剪成一段可直接播放的整屏慢放，使用短动图或内嵌视频。可从原速的五分之一试起，按动作的可读性调整。
+- 保留原画面的比例、动作前后的短暂停留，以及需要同时观察的元素。比如展示卡片展开和键盘收起时，两者全程同框。配一句话指出应该看哪里。
+- 慢放从原片生成，沿用帧序并等比拉长原始帧间隔，注明慢放倍率。原始录屏、连续帧截图和局部截图供取证与精确复核，用户点名要这些材料时再直接提供。计时以原片为准。
+
 ## Limits
 
 HarmonyOS `OH_AVScreenCapture_SetMaxVideoFrameRate` currently documents a maximum of 60 FPS and says the

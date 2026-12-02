@@ -14,7 +14,7 @@ license: MIT
 | 回放动作或采集布局、日志、HiTrace | [清单格式](references/manifest.md)，用 `scripts/run_device_protocol.py` |
 | 某个已知页面操作是否完成 | [证据选择](references/evidence-strategy.md)，优先现有项目 UiTest 及明确断言。需要 hmdriver2 时读[语义会话](references/semantic-session.md) |
 | 保存的布局中有哪些节点、前后属性如何变化 | `scripts/inspect_layout.py`，用法见[离线布局检查](references/evidence-strategy.md#read-a-saved-layout-without-opening-a-screenshot) |
-| 动画是否跳动、闪白、遮挡或接续异常 | [连续录屏与抽帧](references/screen-recording-frame-evidence.md)。仅在选定 macOS 模拟器的系统录屏不可用时看[宿主录屏](references/macos-emulator-window-recording.md) |
+| 动画是否跳动、闪白、遮挡或接续异常，以及如何向用户展示 | [连续录屏、抽帧与整屏慢放](references/screen-recording-frame-evidence.md)。仅在选定 macOS 模拟器的系统录屏不可用时看[宿主录屏](references/macos-emulator-window-recording.md) |
 | 核对滑动、横竖屏或 HiTrace 命令 | [已验证命令语义](references/verified-command-semantics.md) |
 | DevEco 或 HDC 的宿主内存持续增长 | [设备会话中的宿主资源排查](references/device-session.md#宿主资源异常) |
 
