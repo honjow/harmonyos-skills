@@ -18,6 +18,10 @@ license: MIT
 | 核对滑动、横竖屏或 HiTrace 命令 | [已验证命令语义](references/verified-command-semantics.md) |
 | DevEco 或 HDC 的宿主内存持续增长 | [设备会话中的宿主资源排查](references/device-session.md#宿主资源异常) |
 
+先按 [DevEco CLI 命令表](../harmony-mandatory-preflight/references/development-workflow.md#deveco-cli) 核对对应子命令和输出。项目允许该调用且输出满足证据要求时，优先用 DevEco CLI。实时设备命令统一走项目受检入口。
+
+单张截图和按应用采集的有界日志用清单的 [`captureEvidence`](references/manifest.md#single-captures)。runner 优先调用与当前 HDC 同一 SDK 的 DevEco CLI，遇到命令不可用或采集失败时回退 HDC，并记录实际后端。设备状态核验、动作、连续采样和断言继续沿用项目协议。
+
 ## 执行与读回
 
 1. 先明确要观察的前置状态、动作、终态和失败恢复，选能证明它们的证据。同一交互只保留所需检查点，已知路径连续执行。陌生页面先看当前 UI，按设备会话中的探索边界行动。

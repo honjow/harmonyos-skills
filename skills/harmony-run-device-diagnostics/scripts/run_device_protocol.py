@@ -15,6 +15,7 @@ import signal
 import stat
 import subprocess
 import sys
+import tempfile
 import time
 from typing import Any
 from uuid import uuid4
@@ -36,7 +37,7 @@ ROOT_KEYS = {
 DISPLAY_KEYS = {"widthPx", "heightPx"}
 ACTION_KEYS = {
     "name", "repeat", "intervalMs", "pauseAfterMs", "timeoutSeconds", "uiInput", "hdcArgs",
-    "stepLengthValidated", "screenUnlock", "systemPin", "restoreScreenTimeout",
+    "stepLengthValidated", "screenUnlock", "systemPin", "restoreScreenTimeout", "captureEvidence",
 }
 SYSTEM_ACTIONS = {"screenUnlock", "systemPin", "restoreScreenTimeout"}
 MEASUREMENT_KEYS = {"trace", "hilog", "actions"}
@@ -197,6 +198,11 @@ def validate_action(raw: Any, label: str, display: dict[str, int],
     has_ui = "uiInput" in action
     has_hdc = "hdcArgs" in action
     system_actions = SYSTEM_ACTIONS.intersection(action)
+    if "captureEvidence" in action:
+        if has_ui or has_hdc or system_actions or not allow_hdc_args or action["repeat"] != 1:
+            raise ProtocolError(f"{label}: captureEvidence runs once outside measurement as its own action")
+        action["captureEvidence"] = validate_evidence(action["captureEvidence"], label)
+        return action
     if system_actions:
         if len(system_actions) != 1 or has_ui or has_hdc:
             raise ProtocolError(f"{label}: select exactly one action")
@@ -253,6 +259,33 @@ def safe_relative(value: Any, label: str) -> str:
     if path.is_absolute() or len(path.parts) != 1 or text in RESERVED_ARTIFACT_NAMES:
         raise ProtocolError(f"{label} must be a non-reserved filename inside artifactDir")
     return text
+
+
+def validate_evidence(raw: Any, label: str) -> dict[str, Any]:
+    label += ".captureEvidence"
+    if not isinstance(raw, dict):
+        raise ProtocolError(f"{label} must be an object")
+    kind = raw.get("kind")
+    if kind not in ("screenshot", "log"):
+        raise ProtocolError(f"{label}.kind must be screenshot or log")
+    keys = {"kind", "localFile", "backend"}
+    if kind == "log":
+        keys.update(("bundleName", "tail"))
+    reject_unknown_keys(raw, keys, label)
+    local_file = safe_relative(raw.get("localFile"), f"{label}.localFile")
+    suffix = ".png" if kind == "screenshot" else ".txt"
+    if Path(local_file).suffix != suffix:
+        raise ProtocolError(f"{label}.localFile must end in {suffix}")
+    backend = raw.get("backend", "auto")
+    if backend not in ("auto", "deveco", "hdc"):
+        raise ProtocolError(f"{label}.backend must be auto, deveco, or hdc")
+    options = {"kind": kind, "localFile": local_file, "backend": backend}
+    if kind == "log":
+        bundle = require_string(raw.get("bundleName"), f"{label}.bundleName")
+        if re.fullmatch(r"[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+", bundle) is None:
+            raise ProtocolError(f"{label}.bundleName must be an application bundle name")
+        options.update(bundleName=bundle, tail=require_int(raw.get("tail", 100), f"{label}.tail", 1, 1000))
+    return options
 
 
 def validate_manifest(raw: Any, manifest_path: Path) -> dict[str, Any]:
@@ -354,6 +387,13 @@ def validate_manifest(raw: Any, manifest_path: Path) -> dict[str, Any]:
 
     if trace is not None and hilog is not None and trace["localFile"] == hilog["localFile"]:
         raise ProtocolError("trace.localFile and hilog.localFile must be different")
+    outputs = [item["localFile"] for item in (trace, hilog) if item is not None]
+    for action in (*manifest["preflight"], *manifest["postflight"]):
+        if "captureEvidence" in action:
+            local_file = action["captureEvidence"]["localFile"]
+            if local_file in outputs:
+                raise ProtocolError(f"Multiple actions would write {local_file}")
+            outputs.append(local_file)
 
     context = manifest.get("context", {})
     if not isinstance(context, dict):
@@ -520,9 +560,19 @@ class Runner:
 
     def run_hdc(self, phase: str, name: str, args: list[str], timeout: int = 30,
                 check: bool = True) -> subprocess.CompletedProcess[str]:
-        argv = self.argv(args)
+        result = self.run_command(phase, name, self.argv(args), timeout, check)
+        is_install = args[0] == "install" or args[:3] == ["shell", "bm", "install"]
+        if check and is_install:
+            output = (result.stdout + "\n" + result.stderr).lower()
+            if "error:" in output or "[fail]" in output or "install bundle successfully" not in output:
+                self.records[-1]["operationError"] = "installation did not report success"
+                raise ProtocolError(f"{phase}/{name}: installation did not report success: {output.strip()}")
+        return result
+
+    def run_command(self, phase: str, name: str, argv: list[str], timeout: int,
+                    check: bool = True, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
         started = now_iso()
-        result = subprocess.run(argv, text=True, capture_output=True, timeout=timeout, check=False)
+        result = subprocess.run(argv, text=True, capture_output=True, timeout=timeout, check=False, env=env)
         record = {
             "phase": phase,
             "name": name,
@@ -537,13 +587,100 @@ class Runner:
         print(f"[{phase}] {name}: exit={result.returncode}", flush=True)
         if check and result.returncode != 0:
             raise ProtocolError(f"{phase}/{name} failed with exit {result.returncode}")
-        is_install = args[0] == "install" or args[:3] == ["shell", "bm", "install"]
-        if check and is_install:
-            output = (result.stdout + "\n" + result.stderr).lower()
-            if "error:" in output or "[fail]" in output or "install bundle successfully" not in output:
-                record["operationError"] = "installation did not report success"
-                raise ProtocolError(f"{phase}/{name}: installation did not report success: {output.strip()}")
         return result
+
+    def deveco_evidence(self, phase: str, name: str, options: dict[str, Any],
+                        path: Path, timeout: int) -> None:
+        cli = shutil.which("devecocli")
+        hdc = Path(self.hdc).resolve()
+        sdk_hdc = Path("sdk/default/openharmony/toolchains/hdc")
+        root = hdc.parents[4] if len(hdc.parents) > 4 else None
+        # Force the CLI to use the same SDK and HDC as target verification.
+        if not cli or root is None or root / sdk_hdc != hdc:
+            raise ProtocolError("DevEco CLI or its matching SDK layout is unavailable")
+        env = os.environ.copy()
+        env.pop("DEVECO_CLI_STUDIO_PATH", None)
+        env.pop("DEVECO_CLI_CLT_PATH", None)
+        env.pop("DEVECO_CLI_DEBUG", None)
+        if root.name == "Contents" and root.parent.suffix == ".app":
+            env["DEVECO_CLI_STUDIO_PATH"] = str(root.parent)
+        else:
+            env["DEVECO_CLI_CLT_PATH"] = str(root)
+        env.update(DEVECO_CLI_DISABLE_UPDATE="all", DEVECO_CLI_DISABLE_TELEMETRY="1")
+        target = ["--device", self.target]
+        if options["kind"] == "screenshot":
+            self.run_command(phase, name, [cli, "ui", "screenshot", *target, "--path", str(path)],
+                             timeout, env=env)
+        else:
+            result = self.run_command(
+                phase, name, [cli, "log", *target, "--bundle-name", options["bundleName"],
+                              "--tail", str(options["tail"])], timeout, env=env)
+            self.write_log(path, result.stdout, options["tail"])
+
+    @staticmethod
+    def write_log(path: Path, output: str, tail: int) -> None:
+        output = output.rstrip("\r\n")
+        lines = output.splitlines()
+        if len(lines) > tail or (output.strip() and not re.search(r"(?m)^\d\d-\d\d\s", output)):
+            raise ProtocolError("Log snapshot did not return bounded HiLog output")
+        path.write_text(output + "\n" if output else "", encoding="utf-8")
+
+    def hdc_evidence(self, phase: str, name: str, options: dict[str, Any],
+                     path: Path, timeout: int) -> None:
+        if options["kind"] == "log":
+            pid = self.run_hdc(phase, name + "-pid", ["shell", "pidof", options["bundleName"]], timeout)
+            pids = pid.stdout.split()
+            if not pids or not pids[0].isascii() or not pids[0].isdigit():
+                raise ProtocolError("No running PID for the requested log bundle")
+            # HiLog treats -z as a non-streaming query and rejects combining it with -x.
+            result = self.run_hdc(phase, name,
+                                  ["shell", "hilog", "-P", pids[0], "-z", str(options["tail"])], timeout)
+            self.write_log(path, result.stdout, options["tail"])
+            return
+        remote = f"/data/local/tmp/harmony-screenshot-{uuid4().hex}.png"
+        try:
+            self.run_hdc(phase, name, ["shell", "uitest", "screenCap", "-p", remote], timeout)
+            self.run_hdc(phase, name + "-recv", ["file", "recv", remote, str(path)], timeout)
+        finally:
+            self.run_hdc(phase, name + "-cleanup", ["shell", "rm", "-f", remote], timeout)
+
+    @staticmethod
+    def verify_screenshot(path: Path) -> None:
+        with path.open("rb") as stream:
+            header = stream.read(24)
+            stream.seek(-12, os.SEEK_END)
+            end = stream.read(12)
+        if (len(header) != 24 or header[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+                or not all(int.from_bytes(header[i:i + 4], "big") for i in (16, 20))
+                or end != b"\x00\x00\x00\x00IEND\xaeB`\x82"):
+            raise ProtocolError("Screenshot did not produce a complete PNG")
+
+    def capture_evidence(self, phase: str, action: dict[str, Any]) -> None:
+        name, options = action["name"], action["captureEvidence"]
+        requested = options["backend"]
+        final = self.artifact_dir / options["localFile"]
+        if final.exists() or final.is_symlink():
+            raise ProtocolError(f"Evidence destination already exists: {final}")
+        with tempfile.TemporaryDirectory(dir=self.artifact_dir) as work:
+            path = Path(work) / final.name
+            backends = ("deveco", "hdc") if requested == "auto" else (requested,)
+            for backend in backends:
+                method = self.deveco_evidence if backend == "deveco" else self.hdc_evidence
+                try:
+                    method(phase, name + "-" + backend, options, path, action["timeoutSeconds"])
+                    if options["kind"] == "screenshot":
+                        self.verify_screenshot(path)
+                except (OSError, ProtocolError, subprocess.TimeoutExpired) as exc:
+                    self.records.append({"phase": phase, "name": name, "backend": backend,
+                                         "operationError": str(exc)})
+                    if backend == backends[-1]:
+                        raise
+                    path.unlink(missing_ok=True)
+                else:
+                    os.link(path, final)
+                    self.records.append({"phase": phase, "name": name, "backend": backend,
+                                         "artifact": self.artifact_metadata(final)})
+                    return
 
     def verify_target(self) -> dict[str, Any]:
         result = subprocess.run([self.hdc, "list", "targets", "-v"], text=True,
@@ -744,6 +881,10 @@ class Runner:
             raise ProtocolError('Screen timeout restoration did not read back')
 
     def execute_action(self, phase: str, action: dict[str, Any]) -> None:
+        if "captureEvidence" in action:
+            self.capture_evidence(phase, action)
+            time.sleep(action["pauseAfterMs"] / 1000.0)
+            return
         if "screenUnlock" in action:
             self.unlock(phase, action["screenUnlock"])
             time.sleep(action["pauseAfterMs"] / 1000.0)
@@ -796,6 +937,9 @@ class Runner:
                          ensure_ascii=False, indent=2))
 
     def action_plan(self, phase: str, action: dict[str, Any]) -> dict[str, Any]:
+        if "captureEvidence" in action:
+            return {"phase": phase, "name": action["name"], "operation": "captureEvidence",
+                    "options": action["captureEvidence"], "pauseAfterMs": action["pauseAfterMs"]}
         for operation in SYSTEM_ACTIONS.intersection(action):
             return {"phase": phase, "name": action["name"], "operation": operation,
                     "options": action[operation], "pauseAfterMs": action["pauseAfterMs"]}

@@ -15,6 +15,23 @@
 - 核对目标平台、工程 product、SDK/API 和具体兼容条件。从项目构建入口核对实际使用的 DevEco、Hvigor、OHPM 与 Node。shell 上的 Node 版本可能不同于构建进程。只在部分环境失败时，先分清依赖下载、ArkTS 编译、原生打包和签名，再修对应阶段。在项目构建入口限定有依据的兼容版本。
 - 用已有案例选最小有效验证路径。旧数据、失败恢复、不同宿主、宽窄窗口或冷/热状态，只在会影响改动结果时纳入。后续验证沿用相同入口和条件。
 
+### DevEco CLI
+
+先在宿主运行 `command -v devecocli` 和 `devecocli --version`，再用对应子命令的 `--help` 确认可用选项。宿主有多套工具链时，使用 `DEVECO_CLI_STUDIO_PATH` 或 `DEVECO_CLI_CLT_PATH` 指向项目实际使用的根目录。构建、检查和运行从工程根目录调用。
+
+| 任务 | 调用示例 | 使用条件 |
+| --- | --- | --- |
+| 查本地开发文档 | `devecocli docs search "WindowStage"` | 用 `docs read <id>` 读正文。新增或不确定的接口再核对在线资料。 |
+| 静态检查改动 | `devecocli check lint --incremental --format json` | 只读诊断省略 `--fix`。比较 SDK 版本时查 `check compat --help`。 |
+| 日常开发构建 | `devecocli build --product default --modules entry@default --build-mode debug` | 按工程填写 product、module 和 build mode。正式出包沿用项目的签名与产物校验入口。 |
+| 日常构建、安装和启动 | `devecocli run --device "$target" --product default --module entry@default --build-mode debug` | 项目允许该部署方式时使用。要装指定的已核验 HAP 时走项目安装入口，`--skip-build` 会自行查找工程产物。 |
+| 设备和模拟器清单 | `devecocli device list --format json` 或 `devecocli emulator list` | 用于找设备名称、序列号或已有实例。按项目用 `hdc list targets -v` 确认完整目标的连接状态。 |
+| 查看窗口和布局 | `devecocli ui window list --device "$target" --format json` 或 `devecocli ui layout --device "$target" --mode full --format json` | 布局要求设备 API 20+，输出经过整理。依赖原始布局字段的断言沿用原采集入口。 |
+| 截图和应用日志 | `devecocli ui screenshot --device "$target" --path "$artifact_dir/screen.png"` 或 `devecocli log --device "$target" --bundle-name "$bundle" --tail 100` | 采用诊断技能 runner 的项目在清单中用 `captureEvidence`，由 runner 选择 CLI 或 HDC。 |
+| 点击已定位的控件 | `devecocli ui click --device "$target" --id "$node_id" --window "$window_id"` | 项目允许该动作时，通过对应受检入口执行。读回跳转后的窗口或页面来确认结果。 |
+
+涉及设备的示例表示实际子命令。执行时遵守预检中的沙盒外要求，显式传已核验的完整目标，并沿用项目要求的租约、受检入口和终态读回。Koma 的截图和应用日志已接入 CLI 优先。命令不可用、输出不满足验收或需要设备底层能力时，使用项目的 HDC 路径。固定版本的参数用本机帮助核对。 [华为 DevEco CLI 命令](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-deveco-cli-options/)
+
 ## 2. 实施改动
 
 先确定谁负责实际行为，优先接入现有入口和数据源。确认一次修改是否会跨到其他调用方或宿主。

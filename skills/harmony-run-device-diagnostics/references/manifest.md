@@ -154,6 +154,35 @@ scenario inputs, and a new artifact directory does not require a new source mani
 - Pass repository-specific authorization or lease evidence around the runner. Do not encode or bypass
   another project's lease mechanism in this generic skill.
 
+## Single captures
+
+In preflight or postflight, use these actions for a single full-screen PNG or the tail of a
+running application's HiLog:
+
+```json
+{ "name": "current-screen", "captureEvidence": { "kind": "screenshot", "localFile": "screen.png" } }
+```
+
+```json
+{ "name": "recent-app-logs", "captureEvidence": { "kind": "log", "localFile": "recent.txt",
+  "bundleName": "com.example.app", "tail": 100 } }
+```
+
+Each action runs once and writes a new file inside the run directory. Log tails accept 1–1000
+lines and default to 100. An empty snapshot can occur when the running process has no retained
+entries. Use the existing measurement logging for continuous capture or command-specific filters.
+
+The default `backend: "auto"` tries `devecocli ui screenshot` or `devecocli log` first when
+`devecocli` is on PATH and the verified HDC is in a standard Studio/CLT SDK. The CLI receives
+that SDK root and the exact verified target. On unavailable commands, failures or invalid
+output, the runner records the attempt and uses HDC for that capture. Use `backend: "hdc"`
+or `backend: "deveco"` when comparing results or isolating a backend. Both choices use the
+same host, target and project lease rules as every other device action. DevEco CLI 1.3.1-stable
+was checked on macOS with a physical API 26 target. See [DevEco CLI commands](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-deveco-cli-options/).
+
+Raw HDC actions retain their recorded command and output semantics. Use them for raw layouts,
+explicit displays, system state and measurement where those semantics are part of the evidence.
+
 ## Invocation
 
 Follow the HDC execution boundary in `harmony-mandatory-preflight`. Both commands below discover
