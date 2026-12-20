@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build ordered, visibly numbered contact sheets from sequential PNG frames."""
+"""Build ordered, visibly numbered contact sheets from lossless WebP or legacy PNG frames."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import re
 from PIL import Image, ImageDraw, ImageFont
 
 
-FRAME_PATTERN = re.compile(r"^frame_(\d{6})\.png$")
+FRAME_PATTERN = re.compile(r"^frame_(\d{6})\.(?:webp|png)$")
 
 
 def positive_integer(value: str) -> int:
@@ -23,7 +23,7 @@ def positive_integer(value: str) -> int:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Build ordered, numbered JPEG contact sheets from frame_000000.png files."
+        description="Build ordered, numbered JPEG contact sheets from sequential WebP or PNG files."
     )
     parser.add_argument("frames_dir", type=Path)
     parser.add_argument("output_dir", type=Path)
@@ -41,14 +41,14 @@ def load_font() -> ImageFont.ImageFont:
 
 
 def collect_frames(frames_dir: Path) -> list[Path]:
-    frames = sorted(frames_dir.glob("frame_*.png"))
+    frames = sorted(p for p in frames_dir.glob("frame_*") if p.suffix in {".webp", ".png"})
     if not frames:
-        raise RuntimeError(f"no PNG frames found in {frames_dir}")
+        raise RuntimeError(f"no WebP or PNG frames found in {frames_dir}")
     for expected_index, frame in enumerate(frames):
         match = FRAME_PATTERN.fullmatch(frame.name)
-        if match is None or int(match.group(1)) != expected_index:
+        if not match or int(match[1]) != expected_index or frame.suffix != frames[0].suffix:
             raise RuntimeError(
-                f"frames must be contiguous from frame_000000.png; got {frame.name} "
+                f"frames must be contiguous from frame_000000{frames[0].suffix}; got {frame.name} "
                 f"at index {expected_index}"
             )
     return frames

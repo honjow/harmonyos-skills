@@ -32,7 +32,7 @@ if __name__ == "__main__":
             width, height, frames = (int(stream[key]) for key in ("width", "height", "nb_read_frames"))
             if min(width, height, frames) < 1:
                 raise ValueError("Recording has no countable video frames")
-            # Allow for full-resolution PNGs, contact sheets and file overhead.
+            # Allow for full-resolution lossless frames, contact sheets and file overhead.
             planned = max(planned, width * height * frames * 5)
         require_space(args.output, planned)
     except (OSError, RuntimeError, ValueError, KeyError, IndexError) as error:

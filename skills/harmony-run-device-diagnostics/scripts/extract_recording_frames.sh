@@ -36,8 +36,8 @@ if ! command -v "$python_bin" >/dev/null 2>&1; then
   echo "Python is required. Set PYTHON to an absolute executable if needed." >&2
   exit 2
 fi
-if ! "$python_bin" -c 'from PIL import Image, ImageDraw, ImageFont' >/dev/null 2>&1; then
-  echo "Python Pillow is required for ordered, numbered contact sheets." >&2
+if ! "$python_bin" -c 'from PIL import Image, ImageDraw, ImageFont, features; features.check("webp") or exit(1)' >/dev/null 2>&1; then
+  echo "Python Pillow with WebP support is required for lossless frames and contact sheets." >&2
   exit 2
 fi
 if [[ -e "$output_dir" ]] && [[ -n "$(find "$output_dir" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]]; then
@@ -83,10 +83,10 @@ printf 'frame_index\tkey_frame\tpts\tpts_seconds\tpicture_type\n' \
   -map 0:v:0 \
   -fps_mode passthrough \
   -enc_time_base demux \
-  -start_number 0 \
-  "$frames_dir/frame_%06d.png"
+  -pix_fmt rgb24 -c:v ppm -f image2pipe pipe:1 | \
+  "$python_bin" "$script_dir/write_webp_frames.py" "$frames_dir"
 
-frame_count="$(find "$frames_dir" -type f -name 'frame_*.png' | wc -l | tr -d ' ')"
+frame_count="$(find "$frames_dir" -type f -name 'frame_*.webp' | wc -l | tr -d ' ')"
 timeline_count="$(awk 'NR > 1 { count += 1 } END { print count + 0 }' "$output_dir/frame-timeline.tsv")"
 if [[ "$frame_count" -eq 0 || "$frame_count" -ne "$timeline_count" ]]; then
   echo "Frame extraction mismatch: images=$frame_count timeline=$timeline_count" >&2
@@ -98,7 +98,7 @@ fi
 
 sheet_count="$(find "$sheets_dir" -type f -name 'contact-sheet_*.jpg' | wc -l | tr -d ' ')"
 printf 'input=%s\nframes=%s\ncontact_sheets=%s\ntimeline=%s\ncontact_sheet_index=%s\n' \
-  "$input" "$frame_count" "$sheet_count" "$output_dir/frame-timeline.tsv" \
+  "$(cd "$(dirname "$input")" && pwd -P)/$(basename "$input")" "$frame_count" "$sheet_count" "$output_dir/frame-timeline.tsv" \
   "$sheets_dir/index.tsv" \
   > "$output_dir/summary.txt"
 

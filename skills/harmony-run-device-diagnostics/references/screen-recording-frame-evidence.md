@@ -116,7 +116,7 @@ Stopping the recorder can make a matching MediaLibrary URI visible before the so
 
 ## Decode and review
 
-Install `ffmpeg`, `ffprobe`, Python, and Pillow when absent, then run:
+Install `ffmpeg`, `ffprobe`, Python, and Pillow with WebP support when absent, then run:
 
 ```bash
 bash <skill-dir>/scripts/extract_recording_frames.sh \
@@ -128,16 +128,17 @@ The output contains:
 - `video-metadata.json`: codec, dimensions, duration, nominal/average rates, and decoded frame count;
 - `frame-metadata.json`: original key-frame, PTS, PTS time, and picture type metadata;
 - `frame-timeline.tsv`: zero-based decoded frame index mapped to original PTS/time;
-- `frames/frame_000000.png` and following: every decoded video frame, without temporal resampling;
+- `frames/frame_000000.webp` and following: every decoded video frame, without temporal resampling;
 - `contact-sheets/contact-sheet_001.jpg` and following: ordered, numbered full-frame previews;
 - `contact-sheets/index.tsv`: each sheet's inclusive frame-index range;
 - `summary.txt`: counts and important paths.
 
-PNG output uses passthrough frame timing and the demuxer time base, as described in the
+Frames are encoded directly as lossless WebP from the RGB stream. Older PNG frames remain readable by the contact sheet tool.
+Extraction uses passthrough frame timing and the demuxer time base, as described in the
 [FFmpeg options reference](https://ffmpeg.org/ffmpeg.html#Advanced-options). It does not rewrite timestamps
 with `setpts=N`, which generated non-monotonic output timestamp warnings for the observed VFR sample.
 
-Review contact sheets in filename order, then inspect suspicious PNGs at full resolution. Require the first
+Review contact sheets in filename order, then inspect suspicious frames at full resolution. Require the first
 and last settled states and the full affected transition to be present. Do not infer capture order from file
 modification time.
 
